@@ -1,0 +1,53 @@
+
+name: Build ALTR JARVIS v11 OFFLINE
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract JARVIS
+        run: |
+          unzip -q ALTR_JARVIS_v11_QWEN3_OFFLINE.zip
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK and CMake
+        run: |
+          sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Download Qwen engine
+        run: |
+          git clone https://github.com/ggml-org/llama.cpp.git \
+            ALTR_JARVIS/app/src/main/cpp/llama.cpp
+          cd ALTR_JARVIS/app/src/main/cpp/llama.cpp
+          git checkout 4f96610ea3b7f35e27e16664dd5f3ece21cde843
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+        working-directory: ALTR_JARVIS
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALTR-JARVIS-v11-QWEN3-OFFLINE
+          path: ALTR_JARVIS/app/build/outputs/apk/debug/app-debug.apk
